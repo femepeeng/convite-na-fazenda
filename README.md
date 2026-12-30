@@ -9,7 +9,7 @@ Painel ilustrado para planejar um aniversário infantil em hotel-fazenda ou reso
 
 ## Como usar
 
-Abra a página, preencha nome, data, idade e teto de gasto. Tudo fica salvo apenas no navegador de quem usa: não há servidor, cadastro nem rastreamento.
+Abra a página e preencha nome, data, idade e teto de gasto.
 
 ## Sobre os preços
 

@@ -236,8 +236,6 @@ textarea{min-height:350px;resize:vertical;margin:16px 0 14px;line-height:1.55;bo
 <div class="turma" aria-hidden="true"><svg><use href="#p-hen"/></svg><svg><use href="#p-pig"/></svg><svg><use href="#p-sheep"/></svg><svg><use href="#p-cow"/></svg><svg><use href="#p-duck"/></svg><svg><use href="#p-horse"/></svg></div></div></section>
 
 </div>
-<footer class="rod"><p>O que você preenche fica salvo só neste navegador. Nada é enviado para ninguém.</p><p>Página independente, sem vínculo com os hotéis nem com o Booking. Preços, regras e contatos foram levantados em dezembro de 2026 e podem ter mudado: confirme com o hotel antes de pagar.</p><button type="button" id="zera">Apagar meus dados</button></footer>
-<style>.rod{background:#2b7d3c;color:#fff;text-align:center;padding:34px max(5vw,16px) 90px;font-weight:700}.rod p{max-width:70ch;margin:0 auto 12px}.rod button{color:var(--ink);margin-top:8px}</style>
 <div id="toast" role="status" hidden><span id="ttx"></span><button type="button" class="main" id="desf">Desfazer</button></div>
 <script>
 {
@@ -434,7 +432,6 @@ function draw(){datas();const c=cfg(),L=rank();W.forEach(([k])=>{const e=$('w-'+
  $('cnt').hidden=vista!=='todos'||T0.length===A;$('cnt').textContent=`Mostrando ${T0.length} de ${A} hotéis`;
  $('vazio').hidden=V.length>0;$('vtxt').textContent=vista==='fav'?'Toque no coração de um hotel e ele aparece aqui.':vista==='exc'?'Nenhum hotel excluído. Os que você tirar da lista ficam guardados aqui.':'Nenhum hotel nestes filtros. Aumente a distância ou desmarque uma atração.';
  drawList(V);drawCmp(L);drawG();drawTasks(T0);if($('msg').value!==msg())$('msg').value=msg()}
-$('zera').onclick=()=>{if(confirm('Apagar hotéis favoritos, cotações, convidados e prazos deste navegador?')){try{localStorage.removeItem('convite-na-fazenda')}catch{}location.reload()}};
 const GF=['gNome','gTipo','gIdade','gGrupo'],AF=['aNome','aCid','aKm','aPre','aNota'],hot=window.claude?.hot;
 const start=d=>{if(d?.g){GF.forEach((i,n)=>$(i).value=d.g[n]||(i==='gTipo'?'Adulto':''));gI()}d?.open?.forEach(i=>open.add(i));if(d?.add?.some(Boolean)){AF.forEach((i,n)=>$(i).value=d.add[n]||'');$('addD').open=true}draw();boot()};
 hot?.snapshot?.(()=>({open:[...open],add:AF.map(i=>$(i).value),g:GF.map(i=>$(i).value)}));
