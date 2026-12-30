@@ -2,7 +2,7 @@
 
 Painel ilustrado para planejar um aniversário infantil em hotel-fazenda ou resort perto de São Paulo e no sul de Minas.
 
-- Ranking de 27 hotéis, ajustado por preço, distância, nota, cancelamento e gratuidade para criança
+- Ranking de 27 hotéis, ajustado por preço, distância, nota, cancelamento, pensão e gratuidade para criança
 - Lista de desejos, hotéis excluídos e comparação de três opções
 - Lista de convidados e mensagem de cotação pronta para enviar
 - Trilha de prazos calculada a partir da data da viagem
