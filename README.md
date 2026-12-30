@@ -9,7 +9,7 @@ Painel ilustrado para planejar um aniversário infantil em hotel-fazenda ou reso
 
 ## Como usar
 
-Abra a página e preencha nome, data, idade e teto de gasto.
+Abra a página e preencha nome, data, idade e teto de gasto. Use “Copiar link da festa” para convidar outras pessoas: quem tem o link vê e muda a mesma lista, que se atualiza sozinha.
 
 ## Sobre os preços
 
@@ -17,4 +17,4 @@ São valores de referência, consultados em dezembro de 2026 para um fim de sema
 
 ## Técnica
 
-Um único arquivo `index.html`, sem etapa de build. As fontes vêm do Google Fonts.
+Um único arquivo `index.html`, sem etapa de build. As fontes vêm do Google Fonts. A sincronização usa duas funções no Supabase, criadas por `banco.sql`; sem elas, a página salva só no navegador.

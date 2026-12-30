@@ -118,6 +118,8 @@ h1 span{display:block}h1 span:first-child{font-size:1.32em}h1 span:first-child{t
 @media(max-width:900px){.some{display:none}}
 @media(max-width:560px){.gf label{grid-column:span 3}.gf label:nth-of-type(4){grid-column:1/-1}.num{grid-template-columns:repeat(2,minmax(0,1fr))}.gh{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style>.junto{background:#fff;padding:18px max(5vw,16px)}.junto[hidden]{display:none}.junto .in{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-top:0;padding-bottom:0}.junto p{margin:0;max-width:62ch;font-weight:700}.junto a{color:inherit}</style>
+<section class="junto" id="junto" hidden><div class="in"><p>Todo mundo com o link desta festa vê e muda a mesma lista, que se atualiza sozinha. <a href="?festa=nova">Criar outra festa</a></p><button type="button" id="jl">Copiar link da festa</button></div></section>
 <section class="band gst" id="tela-c" hidden><div class="in"><div class="gc"><div class="gh"><div><h2>Quem vem para a festa?</h2><p style="margin-top:8px">Anote aqui os convidados, além de quem já entra na conta dos hotéis (os adultos e a criança da festa). Para adicionar vários de uma vez, separe os nomes com vírgula.</p></div><p id="st2" style="font-weight:800"></p></div>
 <form class="gf" id="gF"><label>Nome<input id="gNome" required maxlength="600" autocomplete="off"></label><label>É<select id="gTipo"><option>Adulto</option><option>Criança</option></select></label><label id="gIl">Idade<input id="gIdade" type="number" min="0" max="17" inputmode="numeric"></label><label>Família ou grupo<input id="gGrupo" maxlength="60" list="grupos" autocomplete="off"></label><button class="main">Adicionar</button></form><datalist id="grupos"></datalist></div>
 <div class="num" aria-live="polite"><div><b id="n1">0</b>convidados</div><div><b id="n2">0</b>confirmados</div><div><b id="n3">0</b>adultos</div><div><b id="n4">0</b>crianças</div></div>
@@ -283,22 +285,45 @@ const periodo=()=>{const f=festaEm(),a=dt(f),b=dt(mais(f,2)),m=d=>d.toLocaleDate
 const W=[['preco','Preço'],['perto','Perto de SP'],['nota','Nota'],['cancel','Poder cancelar'],['crianca','Criança grátis']],WL=['não conta','pouco','médio','muito'],ST=['A cotar','Cotação pedida','Cotado','Reservado','Descartado'];
 
 // ---- dados salvos: servidor + alterações locais ainda não gravadas
-const srv={},dirty={},busy={},ready={};let db=null,local=false;
+const srv={},dirty={},busy={},rv={},LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};let local=false,festaId='',cur=0,lendo=0,ligado=0;
 const get=(c,i)=>({...srv[c+'/'+i],...dirty[c+'/'+i]});
-const say=t=>{$('st').textContent=$('st2').textContent=t};let fila=Promise.resolve();
-function put(c,i,patch){const k=c+'/'+i;dirty[k]={...dirty[k],...patch};draw();flush(k)}
-async function flush(k){const c=k.split('/')[0];if(local){srv[k]={...srv[k],...dirty[k]};delete dirty[k];try{localStorage.setItem('convite-na-fazenda',JSON.stringify(srv))}catch{}return}
- if(!db||!ready[c]||busy[k]||!dirty[k])return;busy[k]=1;const sent={...dirty[k]};say('Salvando');
- try{const doc={...srv[k],...sent};const p=fila.then(()=>db.doc(k).set(doc));fila=p.catch(()=>{});await p;srv[k]=doc;for(const f in sent)if(dirty[k]?.[f]===sent[f])delete dirty[k][f];if(!Object.keys(dirty[k]||{}).length)delete dirty[k];say('Tudo salvo');busy[k]=0;if(dirty[k])flush(k)}
- catch(e){busy[k]=0;say('Não foi possível salvar. Verifique a conexão e altere o campo de novo.')}}
+const say=t=>{for(const i of['st','st2'])if($(i).textContent!==t)$(i).textContent=t};
+// ---- sincronização: a chave é pública; o banco só aceita ler e gravar com o código da festa
+const API='https://csqxarkaqcfyitmbfmzm.supabase.co/rest/v1/rpc/',KEY='sb_publishable_WwYSAgZbyzYgKhOVssUkTw_1tSpeq7z';
+async function rpc(f,b){const r=await fetch(API+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b),signal:AbortSignal.timeout?.(15000)});if(!r.ok)throw Object.assign(Error('rpc'),{status:r.status});return r.json()}
+const codigo=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',o=[];while(o.length<24)for(const x of crypto.getRandomValues(new Uint8Array(32)))if(x<228&&o.length<24)o.push(A[x%57]);return o.join('')};
+const guarda=()=>{if(!local&&festaId)LS.set('convite:'+festaId,JSON.stringify({srv,dirty,rv,cur}))};
+const recebe=(k,x)=>{if(x.r<(rv[k]||0))return false;rv[k]=x.r;srv[k]=x.d;return true};
+const juntar=(k,patch)=>{dirty[k]={...dirty[k]};for(const f in patch)dirty[k][f]=patch[f]===undefined?null:patch[f]};
+function put(c,i,patch){const k=c+'/'+i;juntar(k,patch);if(!local&&!LS.get('convite-festa'))LS.set('convite-festa',festaId);draw();flush(k)}
+async function flush(k){if(local){srv[k]={...srv[k],...dirty[k]};delete dirty[k];LS.set('convite-na-fazenda',JSON.stringify(srv));return}
+ guarda();if(!ligado||busy[k]||!dirty[k])return;busy[k]=1;const sent={...dirty[k]};say('Salvando');let ok=0;
+ try{const x=await rpc('convite_gravar',{p_festa:festaId,p_chave:k,p_patch:sent});ok=1;recebe(k,x);for(const f in sent)if(dirty[k]?.[f]===sent[f])delete dirty[k][f];if(!Object.keys(dirty[k]||{}).length)delete dirty[k]}
+ catch(e){say(e.status===400||e.status===413?'Esta festa chegou ao limite de anotações.':'Sem conexão. O que você mudou será enviado quando ela voltar.')}
+ busy[k]=0;guarda();if(ok){if(dirty[k])flush(k);else if(!Object.keys(dirty).length)say('Atualizado para todos')}}
+async function sincroniza(){if(lendo||local)return;lendo=1;
+ try{const x=await rpc('convite_ler',{p_festa:festaId,p_desde:cur});let m=0;for(const k in x.docs)if(recebe(k,x.docs[k]))m=1;cur=Math.max(cur,x.rev);
+  if(!ligado){ligado=1;$('junto').hidden=false}
+  if(m){guarda();draw()}const D=Object.keys(dirty);if(D.length)D.forEach(flush);else say('Atualizado para todos')}
+ catch(e){if(e.status===404&&!ligado)soAqui();else say('Sem conexão. O que você mudar será enviado quando ela voltar.')}
+ lendo=0}
+function soAqui(){local=true;$('junto').hidden=true;try{Object.assign(srv,JSON.parse(LS.get('convite-na-fazenda')||'{}'))}catch{}Object.keys(dirty).forEach(flush);say('Salvo só neste navegador');draw()}
 async function boot(){
- const lento=setTimeout(()=>say('Ainda conectando. O que você mudar será salvo quando conectar.'),10000);
- try{db=await window.claude?.use?.('db')}catch{}
- if(!db){clearTimeout(lento);local=true;try{Object.assign(srv,JSON.parse(localStorage.getItem('convite-na-fazenda')||'{}'))}catch{}Object.keys(dirty).forEach(flush);say('Salvo só neste navegador');draw();return}
- for(const c of['painel','hoteis','tarefas','convidados'])db.collection(c).onSnapshot(s=>{
-  clearTimeout(lento);s.docs.forEach(d=>{if(!busy[c+'/'+d.id])srv[c+'/'+d.id]=d.data()});
-  if(!s.metadata?.fromCache&&!ready[c]){ready[c]=1;Object.keys(dirty).filter(k=>k.startsWith(c+'/')).forEach(flush);if(ready.painel&&ready.hoteis&&ready.tarefas&&ready.convidados)say('Tudo salvo')}
-  draw()},()=>{clearTimeout(lento);say('Não foi possível carregar o que está salvo. Recarregue a página.')})}
+ const u=new URL(location.href),q=u.searchParams.get('festa'),minha=LS.get('convite-festa'),bom=x=>/^[A-Za-z0-9]{24}$/.test(x||'');
+ festaId=bom(q)?q:q!=='nova'&&bom(minha)?minha:codigo();
+ // confirma que o banco responde antes de trocar o endereço
+ try{await rpc('convite_ler',{p_festa:festaId,p_desde:0})}catch(e){if(e.status===404)return soAqui()}
+ try{const c=JSON.parse(LS.get('convite:'+festaId)||'{}');Object.assign(srv,c.srv);Object.assign(rv,c.rv);cur=c.cur||0;for(const k in c.dirty)dirty[k]={...c.dirty[k],...dirty[k]}}catch{}
+ if(bom(q)){if(!bom(minha))LS.set('convite-festa',q)}
+ else{if(q==='nova')LS.set('convite-festa',festaId);
+  else if(!bom(minha)){let v={};try{v=JSON.parse(LS.get('convite-na-fazenda')||'{}')}catch{}
+   if(Object.keys(v).length){for(const k in v)dirty[k]={...v[k],...dirty[k]};guarda();LS.set('convite-festa',festaId)}}
+  u.searchParams.set('festa',festaId);history.replaceState(null,'',u)}
+ if(Object.keys(dirty).length&&!bom(LS.get('convite-festa')))LS.set('convite-festa',festaId);
+ draw();await sincroniza();
+ setInterval(()=>{if(!document.hidden)sincroniza()},4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincroniza()});addEventListener('online',sincroniza)}
+const linkFesta=()=>location.origin+location.pathname+'?festa='+festaId;
+$('jl').onclick=async()=>{const b=$('jl');try{await navigator.clipboard.writeText(linkFesta());b.textContent='Link copiado'}catch{prompt('Copie o link da festa:',linkFesta())}setTimeout(()=>b.textContent='Copiar link da festa',2500)};
 
 // ---- decisão
 const cfg=()=>({preco:2,perto:2,nota:2,cancel:2,crianca:2,...get('painel','config')});
